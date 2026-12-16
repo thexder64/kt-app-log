@@ -24,6 +24,9 @@ export default defineConfig({
         plugin: resolve(__dirname, "src/plugin/plugin.ts"),
       },
       output: {
+        // kintone は各 JS を通常の script として読み込むため、圧縮後の変数名もスクリプト内に閉じ込める。
+        banner: "(function () {",
+        footer: "})();",
         entryFileNames: (chunkInfo) => {
           if (chunkInfo.name === "config") return "js/config.js";
           if (chunkInfo.name === "plugin") return "js/plugin.js";

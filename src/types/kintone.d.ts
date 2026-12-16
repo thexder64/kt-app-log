@@ -1,4 +1,12 @@
-// このデモで使用する kintone JavaScript API の最小限の型定義。
+type FormFields = Record<string, {
+  type: string;
+  unique?: boolean;
+  required?: boolean;
+  minLength?: string;
+  maxLength?: string;
+  fields?: FormFields;
+}>;
+
 declare const kintone: {
   $PLUGIN_ID: string;
   plugin: {
@@ -8,12 +16,20 @@ declare const kintone: {
     };
   };
   events: {
-    on(event: string, handler: (event: unknown) => unknown): void;
+    on(event: "app.record.index.show", handler: (event: { appId: number }) => unknown): void;
   };
+  getLoginUser(): { code: string; name: string };
   app: {
     getId(): number | null;
-    record: {
-      getHeaderMenuSpaceElement(): HTMLElement | null;
-    };
+    get(): Promise<{ name: string }>;
+  };
+  api: {
+    url(path: string, isGuestSpace: boolean): string;
+    (url: string, method: "GET", params: { id: string }): Promise<{ name: string }>;
+    (url: string, method: "GET", params: { app: string }): Promise<{ properties: FormFields }>;
+    (url: string, method: "POST", params: {
+      app: string;
+      record: Record<string, { value: string }>;
+    }): Promise<unknown>;
   };
 };

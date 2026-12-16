@@ -3,17 +3,17 @@
   "version": "1.0.0",
   "type": "APP",
   "name": {
-    "en": "My React Plugin",
-    "ja": "私のReactプラグイン"
+    "en": "App Access Log",
+    "ja": "アプリアクセスログ"
   },
   "icon": "image/icon.png",
   "description": {
-    "en": "React-powered kintone plugin",
-    "ja": "Reactで作ったkintoneプラグイン"
+    "en": "Logs desktop record list views to another kintone app.",
+    "ja": "PC版の一覧表示を別のアプリに記録します。"
   },
   "homepage_url": {
-    "ja": "https://example.com/ja/",
-    "en": "https://example.com/en/"
+    "ja": "https://github.com/thexder64/kt-app-log",
+    "en": "https://github.com/thexder64/kt-app-log"
   },
   "desktop": {
     "js": ["js/plugin.js"],
