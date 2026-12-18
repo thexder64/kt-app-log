@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +7,7 @@ import { setImmediate as flush } from "node:timers/promises";
 const source = readFileSync(new URL("../dist/plugin/js/plugin.js", import.meta.url), "utf8");
 const start = Date.parse("2026-01-01T10:00:00Z");
 
-function setup(storage = new Map(), openerStorage) {
+function setup(storage = new Map()) {
   const state = {
     now: start, guest: "", code: "alice", appId: 7,
     config: { logAppId: "42", intervalMinutes: "1" },
@@ -40,10 +39,9 @@ function setup(storage = new Map(), openerStorage) {
     api,
   };
   runInNewContext(source, {
-    kintone, crypto: { randomUUID },
-    window: { opener: openerStorage && { sessionStorage: { getItem: k => openerStorage.get(k) } } },
+    kintone,
     Date: class extends Date { static now() { return state.now; } },
-    sessionStorage: { getItem: key => storage.get(key), setItem: (k, v) => storage.set(k, v) },
+    localStorage: { getItem: key => storage.get(key), setItem: (k, v) => storage.set(k, v) },
     console: { warn: message => state.warnings.push(message) },
   });
   delete kintone.$PLUGIN_ID;
@@ -102,7 +100,24 @@ test("blocks overlapping lookups and posts, measuring from POST success", async 
   assert.equal(s.posts[1][2].record.app_name.value, "更新後");
 });
 
-test("persists across reloads and separates tabs, users, apps and guest spaces", async () => {
+test("open tabs share the latest successful write across the interval boundary", async () => {
+  const storage = new Map();
+  const first = setup(storage);
+  const second = setup(storage);
+  await first.show();
+  assert.equal(first.posts.length, 1);
+  second.now += 60000;
+  await second.show();
+  assert.equal(second.posts.length, 0);
+  second.now++;
+  await second.show();
+  assert.equal(second.posts.length, 1);
+  first.now = second.now + 1;
+  await first.show();
+  assert.equal(first.posts.length, 1);
+});
+
+test("persists across reloads and separates browser profiles, users, apps and guest spaces", async () => {
   const storage = new Map();
   await setup(storage).show();
   const s = setup(storage);
@@ -118,13 +133,6 @@ test("persists across reloads and separates tabs, users, apps and guest spaces",
   await s.show();
   await s.show();
   assert.equal(s.posts.length, 4);
-  const copy = new Map(storage);
-  const opened = setup(copy, storage);
-  await opened.show();
-  assert.equal(opened.posts.length, 1);
-  const reloaded = setup(copy, storage);
-  await reloaded.show();
-  assert.equal(reloaded.posts.length, 0);
   const other = setup();
   await other.show();
   assert.equal(other.posts.length, 1);
